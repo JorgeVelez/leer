@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aprende a Leer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #000;
+      color: #fff;
+      font-family: Georgia, serif;
+      min-height: 100vh;
+    }
+
+    /* ── Pantalla de entrada ── */
+    #pantalla-entrada {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      gap: 1.5rem;
+    }
+
+    #pantalla-entrada h1 {
+      font-size: 2rem;
+      color: #FFD700;
+      text-align: center;
+    }
+
+    #pantalla-entrada p {
+      color: #888;
+      text-align: center;
+      font-size: 1rem;
+    }
+
+    #texto-input {
+      width: 100%;
+      max-width: 640px;
+      height: 220px;
+      background: #111;
+      color: #fff;
+      border: 1px solid #333;
+      border-radius: 10px;
+      padding: 1rem;
+      font-size: 1.1rem;
+      font-family: inherit;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+    }
+
+    #texto-input:focus { border-color: #FFD700; }
+
+    #btn-empezar {
+      padding: 0.85rem 2.5rem;
+      background: #FFD700;
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #btn-empezar:hover { background: #FFC200; }
+
+    #btn-empezar:disabled {
+      background: #333;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    /* ── Cuentos predeterminados ── */
+    #cuentos-lista {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+      max-width: 640px;
+      width: 100%;
+    }
+
+    #cuentos-lista p {
+      width: 100%;
+      text-align: left;
+      color: #555;
+      font-size: 0.85rem;
+      margin-bottom: -0.25rem;
+    }
+
+    .cuento-card {
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      text-align: left;
+      max-width: 200px;
+      flex: 1 1 160px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .cuento-card:hover {
+      border-color: #FFD700;
+      background: #1a1a00;
+    }
+
+    .cuento-card.seleccionado {
+      border-color: #FFD700;
+      background: #1a1a00;
+    }
+
+    .cuento-card .titulo {
+      color: #FFD700;
+      font-size: 0.95rem;
+      font-weight: bold;
+      margin-bottom: 0.3rem;
+    }
+
+    .cuento-card .preview {
+      color: #666;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* ── Pantalla de lectura ── */
+    #pantalla-lectura {
+      display: none;
+      min-height: 100vh;
+      padding: 5rem 5rem 6rem;
+    }
+
+    #pantalla-lectura.activa { display: block; }
+
+    #texto-display {
+      font-size: 3.8rem;
+      line-height: 1.4;
+    }
+
+    /* Colores alternados de sílabas */
+    .sil-0 { color: #ffffff; }
+    .sil-1 { color: #87CEEB; }
+
+    /* Sílaba activa */
+    .sil-activa {
+      background: #FFD700;
+      color: #000 !important;
+      border-radius: 5px;
+      padding: 0 4px;
+    }
+
+    /* Controles fijos */
+    #btn-volver {
+      position: fixed;
+      top: 1.2rem;
+      left: 1.2rem;
+      background: transparent;
+      border: 1px solid #333;
+      color: #666;
+      padding: 0.5rem 1rem;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    #btn-volver:hover { border-color: #aaa; color: #fff; }
+
+    #contador {
+      position: fixed;
+      top: 1.3rem;
+      right: 1.5rem;
+      color: #444;
+      font-size: 0.9rem;
+    }
+
+    #controles-texto {
+      position: fixed;
+      top: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+    }
+
+    .ctrl-grupo {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .ctrl-grupo span {
+      color: #555;
+      font-size: 0.8rem;
+      min-width: 2.5rem;
+      text-align: center;
+    }
+
+    .ctrl-btn {
+      background: transparent;
+      border: 1px solid #333;
+      color: #666;
+      width: 1.8rem;
+      height: 1.8rem;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .ctrl-btn:hover { border-color: #aaa; color: #fff; }
+
+    #indicador {
+      position: fixed;
+      bottom: 1.2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #333;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* ── Toggle modo navegación ── */
+    #toggle-modo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    #toggle-modo span {
+      color: #555;
+      font-size: 0.9rem;
+      transition: color 0.15s;
+    }
+
+    #toggle-modo span.activo {
+      color: #FFD700;
+      font-weight: bold;
+    }
+
+    .toggle-pista {
+      position: relative;
+      width: 52px;
+      height: 28px;
+      cursor: pointer;
+    }
+
+    .toggle-pista input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #222;
+      border: 1px solid #444;
+      border-radius: 14px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #666;
+      border-radius: 50%;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .toggle-pista input:checked + .toggle-slider {
+      background: #1a1a00;
+      border-color: #FFD700;
+    }
+
+    .toggle-pista input:checked + .toggle-slider::before {
+      transform: translateX(24px);
+      background: #FFD700;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Pantalla 1: entrada de texto -->
+<div id="pantalla-entrada">
+  <h1>Aprende a Leer</h1>
+  <p>Escribe o pega un texto y navega sílaba a sílaba con las flechas</p>
+  <div id="cuentos-lista">
+    <p>Cuentos disponibles</p>
+  </div>
+  <textarea id="texto-input" placeholder="La mariposa vuela sobre las flores..."></textarea>
+  <div id="toggle-modo">
+    <span id="label-silaba" class="activo">Sílaba</span>
+    <label class="toggle-pista">
+      <input type="checkbox" id="chk-modo">
+      <span class="toggle-slider"></span>
+    </label>
+    <span id="label-palabra">Palabra</span>
+  </div>
+  <button id="btn-empezar" disabled>Empezar</button>
+</div>
+
+<!-- Pantalla 2: lectura -->
+<div id="pantalla-lectura">
+  <div id="texto-display"></div>
+  <button id="btn-volver">Volver</button>
+  <div id="controles-texto">
+    <div class="ctrl-grupo">
+      <button class="ctrl-btn" id="letra-menos">−</button>
+      <span id="letra-val">3.8rem</span>
+      <button class="ctrl-btn" id="letra-mas">+</button>
+    </div>
+    <div class="ctrl-grupo">
+      <button class="ctrl-btn" id="renglon-menos">−</button>
+      <span id="renglon-val">1.4</span>
+      <button class="ctrl-btn" id="renglon-mas">+</button>
+    </div>
+  </div>
+  <div id="contador"></div>
+  <div id="indicador">← → navegar · S sílaba · D palabra · Esc volver</div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// SILABIFICADOR EN ESPAÑOL
+// ─────────────────────────────────────────────
+
+const VOCALES            = new Set('aeiouáéíóúü');
+const VOCALES_FUERTES    = new Set('aeoáéó');
+const DEBILES_ACENTUADAS = new Set('íúü');
+const GRUPOS_INSEP       = new Set(['bl','br','cl','cr','dr','fl','fr','gl','gr','pl','pr','tr','tl']);
+const DIGRAFOS           = new Set(['ch','ll','rr']);
+
+const esVocal   = c => VOCALES.has(c);
+const esFuerte  = c => VOCALES_FUERTES.has(c);
+const esDebil   = c => 'iuíúü'.includes(c);
+const esDebilAc = c => DEBILES_ACENTUADAS.has(c);
+
+function esDiptongo(v1, v2) {
+  if (esFuerte(v1) && esDebil(v2)  && !esDebilAc(v2))  return true;
+  if (esDebil(v1)  && !esDebilAc(v1) && esFuerte(v2))  return true;
+  if (esDebil(v1)  && !esDebilAc(v1) && esDebil(v2) && !esDebilAc(v2)) return true;
+  return false;
+}
+
+function silabear(palabra) {
+  if (!palabra) return [palabra];
+  const orig = palabra;
+  const w    = palabra.toLowerCase();
+  const n    = w.length;
+
+  // Paso 1 — segmentar respetando dígrafos y vocales mudas (qu/gu ante e/i)
+  const segs = [];
+  let i = 0;
+  while (i < n) {
+    const c  = w[i];
+    const c2 = i + 1 < n ? w[i + 1] : '';
+    const c3 = i + 2 < n ? w[i + 2] : '';
+
+    // qu / gu ante e, i → la 'u' es muda, tratar como consonante doble
+    if ((c === 'q' || c === 'g') && c2 === 'u' && (c3 === 'e' || c3 === 'i')) {
+      segs.push({ ch: orig[i] + orig[i + 1], tipo: 'C' });
+      i += 2;
+      continue;
+    }
+    // dígrafos ch, ll, rr
+    if (DIGRAFOS.has(c + c2)) {
+      segs.push({ ch: orig[i] + orig[i + 1], tipo: 'C' });
+      i += 2;
+      continue;
+    }
+
+    segs.push({ ch: orig[i], tipo: esVocal(c) ? 'V' : 'C' });
+    i++;
+  }
+
+  // Paso 2 — fusionar diptongos y triptongos
+  const merged = [];
+  i = 0;
+  while (i < segs.length) {
+    if (segs[i].tipo === 'V' && i + 1 < segs.length && segs[i + 1].tipo === 'V') {
+      const v1 = segs[i].ch.toLowerCase();
+      const v2 = segs[i + 1].ch.toLowerCase();
+      if (esDiptongo(v1, v2)) {
+        // triptongo: débil + fuerte + débil
+        if (i + 2 < segs.length && segs[i + 2].tipo === 'V') {
+          const v3 = segs[i + 2].ch.toLowerCase();
+          if (esDebil(v1) && !esDebilAc(v1) && esFuerte(v2) && esDebil(v3) && !esDebilAc(v3)) {
+            merged.push({ ch: segs[i].ch + segs[i + 1].ch + segs[i + 2].ch, tipo: 'V' });
+            i += 3;
+            continue;
+          }
+        }
+        merged.push({ ch: segs[i].ch + segs[i + 1].ch, tipo: 'V' });
+        i += 2;
+        continue;
+      }
+    }
+    merged.push(segs[i]);
+    i++;
+  }
+
+  // Paso 3 — posiciones de núcleos vocálicos
+  const posV = merged.reduce((acc, s, idx) => { if (s.tipo === 'V') acc.push(idx); return acc; }, []);
+  if (posV.length === 0) return [orig];
+
+  // Paso 4 — construir sílabas
+  const silabas = [];
+  let inicio = 0;
+
+  for (let vi = 0; vi < posV.length; vi++) {
+    const vPos    = posV[vi];
+    const sigVPos = vi + 1 < posV.length ? posV[vi + 1] : merged.length;
+
+    const cons = [];
+    for (let j = vPos + 1; j < sigVPos; j++) cons.push(j);
+
+    let corte;
+    if (vi === posV.length - 1) {
+      corte = merged.length;
+    } else {
+      const nc = cons.length;
+      if (nc === 0) {
+        corte = sigVPos;
+      } else if (nc === 1) {
+        corte = cons[0];                                            // V · CV
+      } else if (nc === 2) {
+        const par = merged[cons[0]].ch.toLowerCase() + merged[cons[1]].ch.toLowerCase();
+        corte = GRUPOS_INSEP.has(par) ? cons[0] : cons[1];         // V·CCV  o  VC·CV
+      } else if (nc === 3) {
+        const par = merged[cons[1]].ch.toLowerCase() + merged[cons[2]].ch.toLowerCase();
+        corte = GRUPOS_INSEP.has(par) ? cons[1] : cons[2];         // VC·CCV  o  VCC·CV
+      } else {
+        corte = cons[2];                                            // VCC·C…
+      }
+    }
+
+    let sil = '';
+    for (let j = inicio; j < corte; j++) sil += merged[j].ch;
+    silabas.push(sil);
+    inicio = corte;
+  }
+
+  return silabas.filter(s => s.length > 0);
+}
+
+// ─────────────────────────────────────────────
+// TOKENIZADOR (palabras vs. espacios/puntuación)
+// ─────────────────────────────────────────────
+
+function tokenizar(texto) {
+  const tokens = [];
+  const re = /([a-záéíóúüñA-ZÁÉÍÓÚÜÑ]+)|([^a-záéíóúüñA-ZÁÉÍÓÚÜÑ]+)/g;
+  let m;
+  while ((m = re.exec(texto)) !== null)
+    tokens.push({ tipo: m[1] ? 'palabra' : 'otro', texto: m[0] });
+  return tokens;
+}
+
+// ─────────────────────────────────────────────
+// UI
+// ─────────────────────────────────────────────
+
+// ─────────────────────────────────────────────
+// CUENTOS PREDETERMINADOS
+// ─────────────────────────────────────────────
+
+const CUENTOS = [
+  {
+    titulo: 'Canela la cuy',
+    texto: 'Había una vez una pequeña cuyo llamada Canela que vivía en una casita tibia de heno junto a su mamá Nube, su papá Trigo y su abuelita Miel, que siempre sabía dónde estaban las hojas más crujientes del jardín. Cada mañana, Canela corría dando brinquitos para despertar a sus dos hermanitos, Coco y Luna, y juntos aprendían algo nuevo: con mamá descubrían cómo escuchar el viento, con papá cómo encontrar los mejores escondites, y con la abuelita cómo cuidar unos de otros cuando alguno se asustaba. Aunque a veces Coco quería la zanahoria más grande o Luna prefería dormir sola, al final siempre terminaban acurrucados en un montón suave y calentito, entendiendo que en su familia cada cuyo tenía su lugar especial, y que quererse era compartir, esperar turnos y nunca dejar a nadie atrás.'
+  },
+  {
+    titulo: 'Canela la cuy (v.2)',
+    texto: 'Érase una vez una chiquita cuy llamada Canela que habitaba en un hogarcito cálido de paja junto a su mamá Nube, su papá Trigo y su abuelita Miel, que siempre sabía dónde hallar las hojas más crujientes del huerto. Cada amanecer, Canela saltaba dando brinquitos para despertar a sus dos hermanitos, Coco y Luna, y juntos aprendían algo nuevo: con mamá descubrían cómo escuchar el viento, con papá cómo hallar los mejores escondites, y con la abuelita cómo cuidar unos de otros cuando alguno se asustaba. Aunque a veces Coco quería la zanahoria más grande o Luna prefería dormir sola, al final siempre terminaban acurrucados en un montón suave y calentito, comprendiendo que en su familia cada cuy tenía su lugar especial, y que amarse era compartir, aguardar turnos y nunca dejar a nadie atrás.'
+  },
+  {
+    titulo: 'Canela la cuy (v.3)',
+    texto: 'La abuelita Miel decía siempre que una familia es como un nido: cada uno tiene su lugar y juntos se mantienen calentitos. Canela lo entendió el día que Coco y Luna se pelearon por la zanahoria más grande. Ella corrió a buscar a papá Trigo, que les enseñó a encontrar escondites donde la tristeza no cupiera, y luego a mamá Nube, que les mostró cómo escuchar el viento para calmar el enojo. Esa noche, los tres hermanitos se acurrucaron juntos en su casita tibia de heno, y Canela supo que querer a alguien era también saber esperar y compartir. Desde entonces, cada mañana salía dando brinquitos a despertar a sus hermanos, feliz de que en su familia nadie se quedaba solo jamás.'
+  },
+  {
+    titulo: 'Lila la conejita',
+    texto: 'En un rincón del bosque donde las flores olían a miel, vivía una familia de conejos en una madriguera llena de túneles suaves y cálidos. La pequeña Lila, la más curiosa de todos, adoraba seguir a su hermano mayor Bruno, que siempre le enseñaba cómo saltar más alto y no perderse entre los arbustos. Su mamá, Nieve, preparaba camitas de hojas para cada uno, mientras el abuelo Tomás les contaba historias de cuando los conejos de la familia habían aprendido que las orejas grandes no solo servían para oír peligros, sino también para escuchar los sentimientos de los demás. Un día, Lila se enojó porque Bruno no quiso prestarle su flor favorita, pero al verlo más tarde compartiendo una zanahoria con la abuela enferma, entendió que en su familia el amor a veces se veía en los pequeños cuidados. Esa noche, todos durmieron muy juntos, y Lila sintió que su madriguera no solo estaba hecha de tierra, sino también de cariño, paciencia y la alegría de siempre volver a encontrarse.'
+  },
+  {
+    titulo: 'Lila la conejita (v.2)',
+    texto: 'En un lugar del monte donde las flores desprendían aroma a miel, moraba una familia de conejos en una cueva llena de túneles suaves y acogedores. La pequeña Lila, la más preguntona de todos, adoraba seguir a su hermano mayor Bruno, que siempre le mostraba cómo brincar más alto y no perderse entre los matorrales. Su mamá, Nieve, preparaba camitas de hojas para cada uno, mientras el abuelo Tomás les narraba historias de cuando los conejos de la familia habían aprendido que las orejas grandes no solo servían para percibir peligros, sino también para escuchar los sentimientos de los demás. Un día, Lila se molestó porque Bruno no quiso prestarle su flor preferida, pero al verlo más tarde compartiendo una zanahoria con la abuela enferma, comprendió que en su familia el afecto a veces se mostraba en los pequeños cuidados. Esa noche, todos durmieron muy juntos, y Lila sintió que su cueva no solo estaba hecha de tierra, sino también de cariño, paciencia y la alegría de siempre volver a encontrarse.'
+  },
+  {
+    titulo: 'Lila la conejita (v.3)',
+    texto: 'El abuelo Tomás tenía una historia favorita: la del día en que Lila aprendió que el amor se ve en los detalles pequeños. Todo empezó cuando Lila se enojó con su hermano Bruno porque no le prestó su flor favorita. Furiosa, se escondió en el túnel más lejano de la madriguera. Fue su mamá Nieve quien la encontró y le preparó una camita de hojas mientras le susurraba que Bruno también sabía querer a su manera. Poco después, Lila vio a su hermano darle la zanahoria más grande a la abuela enferma, sin decir nada. Entonces lo entendió todo. Esa noche salió de su escondite, se acurrucó junto a Bruno y juntos escucharon otra historia del abuelo Tomás, con las orejas bien atentas y el corazón tranquilo.'
+  }
+];
+
+// ─────────────────────────────────────────────
+// UI
+// ─────────────────────────────────────────────
+
+const pantallaEntrada  = document.getElementById('pantalla-entrada');
+const pantallaLectura  = document.getElementById('pantalla-lectura');
+const textoDisplay     = document.getElementById('texto-display');
+const textoInput       = document.getElementById('texto-input');
+const btnEmpezar       = document.getElementById('btn-empezar');
+const btnVolver        = document.getElementById('btn-volver');
+const contadorEl       = document.getElementById('contador');
+
+let elementos    = [];
+let idxActual    = -1;
+let modoPalabra  = false;
+
+const chkModo      = document.getElementById('chk-modo');
+const labelSilaba  = document.getElementById('label-silaba');
+const labelPalabra = document.getElementById('label-palabra');
+
+chkModo.addEventListener('change', () => {
+  modoPalabra = chkModo.checked;
+  labelSilaba.classList.toggle('activo', !modoPalabra);
+  labelPalabra.classList.toggle('activo', modoPalabra);
+});
+
+// Construir tarjetas de cuentos
+const cuentosLista = document.getElementById('cuentos-lista');
+CUENTOS.forEach((cuento, idx) => {
+  const card = document.createElement('button');
+  card.className = 'cuento-card';
+  card.dataset.idx = idx;
+  card.innerHTML = `<div class="titulo">${cuento.titulo}</div><div class="preview">${cuento.texto}</div>`;
+  card.addEventListener('click', () => {
+    textoInput.value = cuento.texto;
+    btnEmpezar.disabled = false;
+    // marcar seleccionado
+    document.querySelectorAll('.cuento-card').forEach(c => c.classList.remove('seleccionado'));
+    card.classList.add('seleccionado');
+  });
+  cuentosLista.appendChild(card);
+});
+
+textoInput.addEventListener('input', () => {
+  btnEmpezar.disabled = !textoInput.value.trim();
+  // si el usuario edita manualmente, quitar selección de tarjeta
+  document.querySelectorAll('.cuento-card').forEach(c => c.classList.remove('seleccionado'));
+});
+
+btnEmpezar.addEventListener('click', () => {
+  const texto = textoInput.value.trim();
+  if (!texto) return;
+  construirVista(texto);
+});
+
+btnVolver.addEventListener('click', volverEntrada);
+
+function construirVista(texto) {
+  textoDisplay.innerHTML = '';
+  elementos  = [];
+  idxActual  = -1;
+
+  let colorIdx = 0;
+
+  let wordIdx = 0;
+  tokenizar(texto).forEach(token => {
+    if (token.tipo === 'otro') {
+      const sp = document.createElement('span');
+      sp.innerHTML = token.texto.replace(/\n/g, '<br>');
+      textoDisplay.appendChild(sp);
+    } else {
+      silabear(token.texto).forEach(sil => {
+        const sp = document.createElement('span');
+        sp.textContent     = sil;
+        sp.dataset.color   = colorIdx % 2;
+        sp.dataset.palabra = token.texto;
+        sp.dataset.wordIdx = wordIdx;
+        sp.className       = 'sil-' + (colorIdx % 2);
+        textoDisplay.appendChild(sp);
+        elementos.push(sp);
+        colorIdx++;
+      });
+      wordIdx++;
+    }
+  });
+
+  pantallaEntrada.style.display = 'none';
+  pantallaLectura.classList.add('activa');
+  actualizarContador();
+}
+
+function volverEntrada() {
+  pantallaLectura.classList.remove('activa');
+  pantallaEntrada.style.display = 'flex';
+  elementos  = [];
+  idxActual  = -1;
+}
+
+function hablar(texto) {
+  if (!texto || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(texto);
+  utterance.lang = 'es-ES';
+  utterance.rate = 0.8;
+  window.speechSynthesis.speak(utterance);
+}
+
+document.addEventListener('keydown', e => {
+  if (!pantallaLectura.classList.contains('activa')) return;
+  if      (e.key === 'ArrowRight') { e.preventDefault(); mover(1);  }
+  else if (e.key === 'ArrowLeft')  { e.preventDefault(); mover(-1); }
+  else if (e.key === 'Escape')     { volverEntrada(); }
+  else if (e.key === 's' || e.key === 'S') {
+    if (idxActual >= 0) hablar(elementos[idxActual].textContent);
+  }
+  else if (e.key === 'd' || e.key === 'D') {
+    if (idxActual >= 0) hablar(elementos[idxActual].dataset.palabra);
+  }
+});
+
+function mover(dir) {
+  if (!elementos.length) return;
+
+  // Quitar highlight actual
+  if (idxActual >= 0) {
+    const wActualOld = elementos[idxActual].dataset.wordIdx;
+    elementos
+      .filter(e => !modoPalabra ? e === elementos[idxActual] : e.dataset.wordIdx === wActualOld)
+      .forEach(e => { e.classList.remove('sil-activa'); e.classList.add('sil-' + e.dataset.color); });
+  }
+
+  let nuevo;
+  if (!modoPalabra) {
+    nuevo = idxActual + dir;
+  } else {
+    if (dir > 0) {
+      // Avanzar: primera sílaba de la siguiente palabra
+      const wActual = idxActual >= 0 ? elementos[idxActual].dataset.wordIdx : '-1';
+      nuevo = elementos.findIndex((e, i) => i > idxActual && e.dataset.wordIdx !== wActual);
+    } else {
+      // Retroceder: primera sílaba de la palabra actual; si ya estamos en ella, la anterior
+      const wActual = idxActual >= 0 ? elementos[idxActual].dataset.wordIdx : '-1';
+      const primeraDePalabra = elementos.findIndex(e => e.dataset.wordIdx === wActual);
+      if (idxActual > primeraDePalabra) {
+        nuevo = primeraDePalabra;
+      } else {
+        // buscar la primera sílaba de la palabra anterior
+        let wAnterior = null;
+        for (let i = idxActual - 1; i >= 0; i--) {
+          if (elementos[i].dataset.wordIdx !== wActual) { wAnterior = elementos[i].dataset.wordIdx; break; }
+        }
+        nuevo = wAnterior !== null
+          ? elementos.findIndex(e => e.dataset.wordIdx === wAnterior)
+          : -1;
+      }
+    }
+  }
+
+  if (nuevo < 0 || nuevo >= elementos.length) return;
+
+  idxActual = nuevo;
+  const wNuevo = elementos[idxActual].dataset.wordIdx;
+  const silsActivas = modoPalabra
+    ? elementos.filter(e => e.dataset.wordIdx === wNuevo)
+    : [elementos[idxActual]];
+  silsActivas.forEach(e => { e.classList.remove('sil-0', 'sil-1'); e.classList.add('sil-activa'); });
+  elementos[idxActual].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  actualizarContador();
+}
+
+// ── Controles de tamaño de letra y renglón ──
+let letraSize = 3.8;
+let renglonSize = 1.4;
+
+const letraValEl   = document.getElementById('letra-val');
+const renglonValEl = document.getElementById('renglon-val');
+
+document.getElementById('letra-menos').addEventListener('click', () => ajustarLetra(-0.2));
+document.getElementById('letra-mas').addEventListener('click',   () => ajustarLetra(0.2));
+document.getElementById('renglon-menos').addEventListener('click', () => ajustarRenglon(-0.2));
+document.getElementById('renglon-mas').addEventListener('click',   () => ajustarRenglon(0.2));
+
+function ajustarLetra(delta) {
+  letraSize = Math.min(6, Math.max(1, +(letraSize + delta).toFixed(1)));
+  textoDisplay.style.fontSize = letraSize + 'rem';
+  letraValEl.textContent = letraSize.toFixed(1) + 'rem';
+}
+
+function ajustarRenglon(delta) {
+  renglonSize = Math.min(4, Math.max(1, +(renglonSize + delta).toFixed(1)));
+  textoDisplay.style.lineHeight = renglonSize;
+  renglonValEl.textContent = renglonSize.toFixed(1);
+}
+
+function actualizarContador() {
+  contadorEl.textContent = idxActual >= 0
+    ? `${idxActual + 1} / ${elementos.length}`
+    : '';
+}
+</script>
+</body>
+</html>
